@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Private Chat | LAN-Chat{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Private Chat (1-to-1)</h1>
+        <p class="subtitle">Real-time messaging and file sharing over Socket.IO &amp; SQLite.</p>
+    </div>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('dashboard') }}">Back to Dashboard</a>
+</div>
+
+<div class="chat-layout"
+     id="chat-workspace"
+     data-mode="private"
+     data-current-user-id="{{ current_user.id }}"
+     data-peer-id="{{ selected_peer.id if selected_peer else '' }}">
+
+    <aside class="chat-sidebar">
+        <div class="card-title" style="margin-bottom: 0.25rem;">Users</div>
+        {% if users %}
+            {% for u in users %}
+                <a class="chat-list-item {% if selected_peer and selected_peer.id == u.id %}active{% endif %}"
+                   href="{{ url_for('private_chat', peer_id=u.id) }}">
+                    <span style="display: flex; align-items: center; gap: 0.55rem;">
+                        <span class="status-dot {{ 'online' if u.is_online else 'offline' }}" data-user-dot="{{ u.id }}"></span>
+                        <span>{{ u.username }}</span>
+                    </span>
+                    <span class="badge badge-solid {% if u.unread_count == 0 %}hidden{% endif %}" data-unread-badge="{{ u.id }}">
+                        {{ u.unread_count }}
+                    </span>
+                </a>
+            {% endfor %}
+        {% else %}
+            <p class="subtitle">No other users registered yet.</p>
+        {% endif %}
+    </aside>
+
+    <section class="chat-main">
+        {% if selected_peer %}
+            <div class="chat-header">
+                <div style="display: flex; align-items: center; gap: 0.65rem;">
+                    <span class="status-dot {{ 'online' if selected_peer.is_online else 'offline' }}" data-user-dot="{{ selected_peer.id }}"></span>
+                    <div>
+                        <strong>{{ selected_peer.username }}</strong>
+                        <div class="subtitle" style="font-size: 0.8rem;" data-user-status-text="{{ selected_peer.id }}">
+                            {{ 'Online' if selected_peer.is_online else 'Offline' }}
+                        </div>
+                    </div>
+                </div>
+                <span class="badge">Private Channel</span>
+            </div>
+
+            <div class="alert hidden" id="chat-alert" style="margin: 0.75rem 1.2rem 0;"></div>
+
+            <div class="chat-messages" id="chat-messages">
+                {% if messages %}
+                    {% for m in messages %}
+                        <div class="msg-row {{ 'own' if m.sender_id == current_user.id else 'other' }}" data-msg-id="{{ m.id }}">
+                            <div class="msg-meta">{{ m.sender_username }} -&gt; {{ m.receiver_username }} | {{ m.created_at }}</div>
+                            <div class="msg-bubble">
+                                <div>{{ m.content }}</div>
+                                {% if m.file %}
+                                    <div class="file-attachment">
+                                        <span>{{ m.file.original_filename }} ({{ format_file_size(m.file.file_size) }})</span>
+                                        <a class="btn btn-sm" href="{{ url_for('download_file', file_id=m.file.id) }}">Download</a>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="subtitle" id="empty-chat-hint">No messages yet with {{ selected_peer.username }}. Say hello!</p>
+                {% endif %}
+            </div>
+
+            <div class="chat-compose">
+                <form id="message-form" class="compose-row">
+                    <input class="form-control" id="message-input" type="text" maxlength="2000" required placeholder="Type a private message to {{ selected_peer.username }}...">
+                    <button type="submit" class="btn">Send</button>
+                </form>
+
+                <form id="file-upload-form" class="compose-row">
+                    <input class="form-control" id="file-input" type="file" name="file" required>
+                    <button type="submit" class="btn btn-outline">Send File (Max {{ max_upload_mb }} MB)</button>
+                </form>
+            </div>
+        {% else %}
+            <div style="margin: auto; text-align: center; padding: 2rem;">
+                <h2 class="card-title">Select a User to Chat</h2>
+                <p class="subtitle">Choose any LAN user from the left sidebar to view history and chat in real time.</p>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}

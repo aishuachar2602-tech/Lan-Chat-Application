@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Group Chat | LAN-Chat{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Group Chat</h1>
+        <p class="subtitle">Create groups, manage members, and chat in real time (members only).</p>
+    </div>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('dashboard') }}">Back to Dashboard</a>
+</div>
+
+<div class="chat-layout"
+     id="chat-workspace"
+     data-mode="group"
+     data-current-user-id="{{ current_user.id }}"
+     data-group-id="{{ selected_group.id if selected_group else '' }}">
+
+    <aside class="chat-sidebar">
+        <div class="card-title" style="margin-bottom: 0.25rem;">Your Groups</div>
+        {% if groups %}
+            {% for g in groups %}
+                <a class="chat-list-item {% if selected_group and selected_group.id == g.id %}active{% endif %}"
+                   href="{{ url_for('group_chat', group_id=g.id) }}">
+                    <span>{{ g.name }}</span>
+                    <span class="badge">{{ g.member_count }}</span>
+                </a>
+            {% endfor %}
+        {% else %}
+            <p class="subtitle">No groups yet.</p>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('create_group_route') }}" style="margin-top: 0.75rem; border-top: 1px solid rgba(59,130,246,0.2); padding-top: 0.9rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="card-title" style="font-size: 0.95rem;">Create New Group</div>
+            <div class="form-group">
+                <label class="form-label" for="group-name">Group Name</label>
+                <input class="form-control" id="group-name" name="name" type="text" required maxlength="40" placeholder="e.g. Lab Group A">
+            </div>
+            {% if all_users %}
+                <div class="form-group">
+                    <label class="form-label">Add Initial Members</label>
+                    <div style="max-height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.35rem;">
+                        {% for u in all_users %}
+                            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.88rem;">
+                                <input type="checkbox" name="member_ids" value="{{ u.id }}">
+                                <span>{{ u.username }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+            <button type="submit" class="btn" style="width: 100%;">Create Group</button>
+        </form>
+    </aside>
+
+    <section class="chat-main">
+        {% if selected_group %}
+            <div class="chat-header">
+                <div>
+                    <strong>{{ selected_group.name }}</strong>
+                    <div class="subtitle" style="font-size: 0.8rem;">
+                        Members ({{ members|length }}):
+                        {% for m in members %}
+                            <span>{{ m.username }}{% if not loop.last %}, {% endif %}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {% if non_members %}
+                    <form method="POST" action="{{ url_for('add_group_member_route', group_id=selected_group.id) }}" style="display: flex; gap: 0.45rem; align-items: center;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <select class="form-select" name="user_id" required style="width: auto; padding: 0.38rem 0.6rem;">
+                            <option value="">Add member...</option>
+                            {% for u in non_members %}
+                                <option value="{{ u.id }}">{{ u.username }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-sm">Add</button>
+                    </form>
+                {% else %}
+                    <span class="badge">All Users Added</span>
+                {% endif %}
+            </div>
+
+            <div class="alert hidden" id="chat-alert" style="margin: 0.75rem 1.2rem 0;"></div>
+
+            <div class="chat-messages" id="chat-messages">
+                {% if messages %}
+                    {% for m in messages %}
+                        <div class="msg-row {{ 'own' if m.sender_id == current_user.id else 'other' }}" data-msg-id="{{ m.id }}">
+                            <div class="msg-meta">{{ m.sender_username }} | {{ m.created_at }}</div>
+                            <div class="msg-bubble">
+                                <div>{{ m.content }}</div>
+                                {% if m.file %}
+                                    <div class="file-attachment">
+                                        <span>{{ m.file.original_filename }} ({{ format_file_size(m.file.file_size) }})</span>
+                                        <a class="btn btn-sm" href="{{ url_for('download_file', file_id=m.file.id) }}">Download</a>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="subtitle" id="empty-chat-hint">No messages in {{ selected_group.name }} yet. Start the conversation!</p>
+                {% endif %}
+            </div>
+
+            <div class="chat-compose">
+                <form id="message-form" class="compose-row">
+                    <input class="form-control" id="message-input" type="text" maxlength="2000" required placeholder="Message {{ selected_group.name }}...">
+                    <button type="submit" class="btn">Send</button>
+                </form>
+
+                <form id="file-upload-form" class="compose-row">
+                    <input class="form-control" id="file-input" type="file" name="file" required>
+                    <button type="submit" class="btn btn-outline">Share File (Max {{ max_upload_mb }} MB)</button>
+                </form>
+            </div>
+        {% else %}
+            <div style="margin: auto; text-align: center; padding: 2rem;">
+                <h2 class="card-title">Select or Create a Group</h2>
+                <p class="subtitle">Choose a group from the left sidebar or create a new group to collaborate over the LAN.</p>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}

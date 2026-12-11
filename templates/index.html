@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}LAN-Chat | Offline LAN-Based Real-Time Chat Application{% endblock %}
+{% block content %}
+<section class="hero">
+    <div>
+        <div class="badge" style="margin-bottom: 0.9rem;">Offline TCP/IP &amp; Socket Programming</div>
+        <h1 class="hero-title">
+            Real-Time <span class="hero-highlight">Offline LAN</span> Chat &amp; File Sharing
+        </h1>
+        <p class="subtitle" style="font-size: 1.05rem; margin-bottom: 1rem;">
+            <strong>LAN-Chat</strong> is a self-hosted, zero-internet messaging and file-sharing application built for computers connected to the same Local Area Network (Wi-Fi router, Ethernet switch, or mobile hotspot).
+        </p>
+        <p class="subtitle">
+            One computer runs the Python Flask &amp; Socket.IO server on port <strong>{{ server_port }}</strong>, and every other computer on the LAN connects directly over TCP/IP using the host's local IPv4 address.
+        </p>
+        <div class="hero-actions">
+            <a class="btn btn-lg" href="{{ url_for('login') if not current_user else url_for('dashboard') }}">
+                Get Started
+            </a>
+            <a class="btn btn-outline btn-lg" href="#how-it-works">How It Works</a>
+        </div>
+    </div>
+
+    <div class="card-tint">
+        <div class="card-title" style="display: flex; align-items: center; gap: 0.65rem;">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <rect x="2" y="2" width="28" height="28" rx="6" fill="#111827" stroke="#3B82F6" stroke-width="2"/>
+                <circle cx="10" cy="12" r="2.5" fill="#3B82F6"/>
+                <circle cx="22" cy="12" r="2.5" fill="#3B82F6"/>
+                <circle cx="16" cy="22" r="2.5" fill="#3B82F6"/>
+                <line x1="12" y1="13" x2="20" y2="13" stroke="#3B82F6" stroke-width="1.8"/>
+                <line x1="11" y1="14" x2="15" y2="20" stroke="#3B82F6" stroke-width="1.8"/>
+                <line x1="21" y1="14" x2="17" y2="20" stroke="#3B82F6" stroke-width="1.8"/>
+            </svg>
+            <span>Live Server Endpoint</span>
+        </div>
+        <p class="subtitle" style="margin-bottom: 0.75rem;">
+            Share this address with other computers on the same LAN (no internet required):
+        </p>
+        <div class="code-box" id="landing-lan-url">{{ server_url }}</div>
+        <div style="margin-top: 0.85rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            <span class="subtitle">Bind: <code>0.0.0.0:{{ server_port }}</code></span>
+            <button type="button" class="btn btn-outline btn-sm" data-copy-target="landing-lan-url">Copy LAN URL</button>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <h2 class="page-title" style="margin-bottom: 0.5rem;">What Is Offline LAN Messaging?</h2>
+    <p class="subtitle" style="margin-bottom: 1.25rem;">
+        Unlike cloud chat apps that route every message through external internet servers, offline LAN messaging keeps all packets strictly inside your local subnet (such as <code>192.168.x.x</code> or <code>10.x.x.x</code>). Even if the router has no WAN/internet uplink, devices on the same switch or Wi-Fi network exchange TCP segments directly with the host server.
+    </p>
+    <div class="grid-3">
+        <div class="card">
+            <div class="card-title" style="color: #3B82F6;">Private 1-to-1 Chat</div>
+            <p class="subtitle">Instant bidirectional messaging with sender/receiver labels, timestamps, online indicators, unread counts, and SQLite persistence.</p>
+        </div>
+        <div class="card">
+            <div class="card-title" style="color: #3B82F6;">Group Channels</div>
+            <p class="subtitle">Create named groups, add LAN teammates, view member status, and broadcast messages exclusively to group members.</p>
+        </div>
+        <div class="card">
+            <div class="card-title" style="color: #3B82F6;">LAN File Sharing</div>
+            <p class="subtitle">Transfer documents, code, and images up to {{ max_upload_mb }} MB directly over HTTP/TCP with local disk storage and safe download access control.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="how-it-works">
+    <h2 class="page-title" style="margin-bottom: 1rem;">How It Works</h2>
+    <div class="grid-4">
+        <div class="card">
+            <div class="badge" style="margin-bottom: 0.6rem;">Step 1</div>
+            <div class="card-title">Start LAN Server</div>
+            <p class="subtitle">Run <code>python app.py</code>. Flask binds a TCP listening socket to <code>0.0.0.0:{{ server_port }}</code> and detects the host LAN IPv4.</p>
+        </div>
+        <div class="card">
+            <div class="badge" style="margin-bottom: 0.6rem;">Step 2</div>
+            <div class="card-title">Connect Clients</div>
+            <p class="subtitle">Other computers on the same LAN open <code>http://SERVER_LAN_IP:{{ server_port }}</code> in their browser.</p>
+        </div>
+        <div class="card">
+            <div class="badge" style="margin-bottom: 0.6rem;">Step 3</div>
+            <div class="card-title">WebSocket Handshake</div>
+            <p class="subtitle">After login, Socket.IO upgrades an HTTP/TCP connection to a persistent full-duplex WebSocket channel.</p>
+        </div>
+        <div class="card">
+            <div class="badge" style="margin-bottom: 0.6rem;">Step 4</div>
+            <div class="card-title">Persist &amp; Monitor</div>
+            <p class="subtitle">Messages and file metadata are saved in <code>instance/chat.db</code> while live socket events appear on the Network Monitor.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <h2 class="page-title" style="margin-bottom: 1rem;">Networking Technology Stack</h2>
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-title" style="color: #3B82F6;">TCP/IP &amp; Socket Programming</div>
+            <p class="subtitle">
+                Every HTTP page load, file transfer, and WebSocket frame travels over reliable, ordered TCP streams (3-way handshake: SYN, SYN-ACK, ACK) addressed by IPv4 and port <code>{{ server_port }}</code>. All traffic can be captured and inspected live using <strong>Wireshark</strong> or <strong>TShark</strong> with filter <code>tcp.port == {{ server_port }}</code>.
+            </p>
+        </div>
+        <div class="card">
+            <div class="card-title" style="color: #3B82F6;">Backend, WebSockets &amp; SQLite</div>
+            <p class="subtitle">
+                Built with Python, Flask, Flask-SocketIO, Socket.IO (bundled locally with no CDN), and SQLite (<code>instance/chat.db</code>). Passwords are stored using secure cryptographic hashes, and routes enforce session and membership checks.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <h2 class="page-title" style="margin-bottom: 0.6rem;">About This Project</h2>
+    <div class="card-tint">
+        <p class="subtitle" style="margin-bottom: 1rem;">
+            <strong>Offline LAN-Based Real-Time Chat Application Using TCP/IP and Socket Programming</strong> is designed as an educational Computer Networks project demonstrating client-server architecture, socket binding on <code>0.0.0.0</code>, stateful WebSocket sessions, persistent SQLite storage, application-level telemetry, and packet-level verification with Wireshark.
+        </p>
+        <a class="btn" href="{{ url_for('login') if not current_user else url_for('dashboard') }}">Get Started Now</a>
+    </div>
+</section>
+{% endblock %}

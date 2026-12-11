@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Login &amp; Join | LAN-Chat{% endblock %}
+{% block content %}
+<div style="max-width: 480px; margin: 2rem auto;">
+    <div class="card">
+        <h1 class="page-title" style="margin-bottom: 0.35rem;">Join LAN-Chat</h1>
+        <p class="subtitle" style="margin-bottom: 1.25rem;">Sign in with an existing account or register a unique username on this LAN server.</p>
+
+        <div class="tabs">
+            <button type="button" class="tab-btn {% if active_tab != 'register' %}active{% endif %}" data-auth-tab="login">Sign In</button>
+            <button type="button" class="tab-btn {% if active_tab == 'register' %}active{% endif %}" data-auth-tab="register">Register / Join</button>
+        </div>
+
+        <form method="POST" action="{{ url_for('login') }}" data-auth-panel="login" class="{% if active_tab == 'register' %}hidden{% endif %}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="form-group">
+                <label class="form-label" for="login-username">Username</label>
+                <input class="form-control" id="login-username" name="username" type="text" required autocomplete="username" placeholder="Enter your username">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="login-password">Password</label>
+                <input class="form-control" id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
+            </div>
+            <button type="submit" class="btn" style="width: 100%;">Sign In</button>
+        </form>
+
+        <form method="POST" action="{{ url_for('register') }}" data-auth-panel="register" class="{% if active_tab != 'register' %}hidden{% endif %}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="form-group">
+                <label class="form-label" for="reg-username">Choose Unique Username</label>
+                <input class="form-control" id="reg-username" name="username" type="text" required pattern="[A-Za-z0-9_-]{3,24}" autocomplete="username" placeholder="e.g. alice_pc1">
+                <div class="form-hint">3-24 characters: letters, numbers, underscores, or hyphens.</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="reg-password">Password</label>
+                <input class="form-control" id="reg-password" name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="Minimum 6 characters">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="reg-confirm">Confirm Password</label>
+                <input class="form-control" id="reg-confirm" name="confirm_password" type="password" required minlength="6" autocomplete="new-password" placeholder="Re-enter password">
+            </div>
+            <button type="submit" class="btn" style="width: 100%;">Create Account &amp; Join</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Network Monitor | LAN-Chat{% endblock %}
+{% block content %}
+<div id="network-monitor-page">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Network Monitoring Dashboard</h1>
+            <p class="subtitle">Real-time Socket.IO &amp; HTTP application-level network telemetry.</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="refresh-monitor-btn">Refresh Snapshot</button>
+    </div>
+
+    <div class="alert">
+        <strong>Application Event Logs vs. Raw TCP Packets:</strong>
+        This dashboard records <em>application-level events</em> (Socket.IO connect/disconnect, message send, file upload/download) observed by the Flask server. It does <strong>not</strong> display raw Layer 3/Layer 4 IP/TCP packets. To inspect actual TCP 3-way handshakes, sequence numbers, flags, and segmented WebSocket frames on the wire, run <strong>Wireshark</strong> or <strong>TShark</strong> with display filter <code>tcp.port == {{ snapshot.server.port }}</code>.
+    </div>
+
+    <div class="grid-4" style="margin-bottom: 1.5rem;">
+        <div class="card">
+            <div class="stat-label">Server Status</div>
+            <div class="stat-value" style="font-size: 1.35rem;">{{ snapshot.server.status }}</div>
+            <div class="form-hint">Started: {{ snapshot.server.started_at }}</div>
+        </div>
+        <div class="card">
+            <div class="stat-label">Server LAN IPv4</div>
+            <div class="stat-value" style="font-size: 1.35rem;">{{ snapshot.server.lan_ip }}</div>
+            <div class="form-hint">Bind: {{ snapshot.server.bind_host }}:{{ snapshot.server.port }}</div>
+        </div>
+        <div class="card">
+            <div class="stat-label">Server Port</div>
+            <div class="stat-value" style="font-size: 1.35rem;">{{ snapshot.server.port }}</div>
+            <div class="form-hint">URL: {{ snapshot.server.connection_url }}</div>
+        </div>
+        <div class="card">
+            <div class="stat-label">All Local IPv4s</div>
+            <div style="margin-top: 0.35rem; font-size: 0.9rem; color: #3B82F6; font-weight: 700;">
+                {{ snapshot.server.all_ipv4s | join(', ') if snapshot.server.all_ipv4s else '127.0.0.1' }}
+            </div>
+        </div>
+    </div>
+
+    <div class="grid-4" style="margin-bottom: 1.5rem;">
+        <div class="card-tint">
+            <div class="stat-value" id="stat-connections">{{ snapshot.stats.total_connections }}</div>
+            <div class="stat-label">Total Socket Connections</div>
+        </div>
+        <div class="card-tint">
+            <div class="stat-value" id="stat-disconnections">{{ snapshot.stats.total_disconnections }}</div>
+            <div class="stat-label">Disconnection Events</div>
+        </div>
+        <div class="card-tint">
+            <div class="stat-value" id="stat-messages">{{ snapshot.stats.total_messages }}</div>
+            <div class="stat-label">Messages Sent</div>
+        </div>
+        <div class="card-tint">
+            <div class="stat-value" id="stat-transfers">{{ snapshot.stats.total_uploads + snapshot.stats.total_downloads }}</div>
+            <div class="stat-label">File Uploads &amp; Downloads</div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-title">Connected Clients (Live Socket.IO Sessions)</div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Client IP Address</th>
+                        <th>Socket ID</th>
+                        <th>Connected At (UTC)</th>
+                    </tr>
+                </thead>
+                <tbody id="connected-clients-body">
+                    {% if snapshot.connected_clients %}
+                        {% for c in snapshot.connected_clients %}
+                            <tr>
+                                <td>{{ c.username }}</td>
+                                <td>{{ c.client_ip }}</td>
+                                <td>{{ c.sid_short }}</td>
+                                <td>{{ c.connected_at }}</td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="4">No active Socket.IO clients right now.</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Real-Time Application Network Event Log</div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Event Type</th>
+                        <th>Username</th>
+                        <th>Client IP</th>
+                        <th>Details</th>
+                        <th>Size</th>
+                        <th>Timestamp (UTC)</th>
+                    </tr>
+                </thead>
+                <tbody id="network-events-body">
+                    {% for ev in snapshot.events %}
+                        <tr>
+                            <td><span class="badge">{{ ev.event_type }}</span></td>
+                            <td>{{ ev.username }}</td>
+                            <td>{{ ev.client_ip }}</td>
+                            <td>{{ ev.details }}</td>
+                            <td>{{ ev.size_display }}</td>
+                            <td>{{ ev.timestamp }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/monitor.js') }}"></script>
+{% endblock %}

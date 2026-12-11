@@ -1,0 +1,19 @@
+1) reversing a number
+
+by using the mod(%) and division(/) operators we can code it 
+rev=rev*10+num%10;
+num=num/10;
+
+
+
+2) missing number
+by using
+
+sum of N natural number
+and sum of array elements
+
+like sum of n naturals number-sum of array elememts
+
+
+
+

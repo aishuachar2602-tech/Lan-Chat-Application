@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} {{ title }} | LAN-Chat{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 560px; margin: 3rem auto; text-align: center;">
+    <h1 class="page-title" style="color: #3B82F6;">{{ code }} &mdash; {{ title }}</h1>
+    <p class="subtitle" style="margin: 1rem 0 1.5rem;">{{ message }}</p>
+    <a class="btn" href="{{ url_for('dashboard') if current_user else url_for('index') }}">Return Home</a>
+</div>
+{% endblock %}

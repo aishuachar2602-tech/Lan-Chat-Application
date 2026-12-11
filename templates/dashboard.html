@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | LAN-Chat{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Welcome, {{ current_user.username }}</h1>
+        <p class="subtitle">Offline LAN Communication Hub &bull; Server Listening on {{ server_url }}</p>
+    </div>
+    <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+        <a class="btn" href="{{ url_for('private_chat') }}">Open Private Chat</a>
+        <a class="btn btn-outline" href="{{ url_for('group_chat') }}">Open Group Chat</a>
+        <a class="btn btn-outline" href="{{ url_for('network_monitor_page') }}">Network Monitor</a>
+    </div>
+</div>
+
+<div class="card-tint" style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+    <div>
+        <div class="card-title" style="margin-bottom: 0.25rem;">LAN Connection Address for Other Computers</div>
+        <p class="subtitle">Open this URL in a browser on another laptop or phone connected to the same Wi-Fi/LAN:</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+        <div class="code-box" id="dash-lan-url">{{ server_url }}</div>
+        <button type="button" class="btn btn-outline btn-sm" data-copy-target="dash-lan-url">Copy URL</button>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-bottom: 1.5rem;">
+    <div class="card">
+        <div class="card-title">LAN Users ({{ users|length }})</div>
+        {% if users %}
+            <div style="display: flex; flex-direction: column; gap: 0.6rem;">
+                {% for u in users %}
+                    <div class="chat-list-item">
+                        <div style="display: flex; align-items: center; gap: 0.6rem;">
+                            <span class="status-dot {{ 'online' if u.is_online else 'offline' }}"></span>
+                            <div>
+                                <div><strong>{{ u.username }}</strong></div>
+                                <div class="subtitle" style="font-size: 0.78rem;">
+                                    {{ 'Online' if u.is_online else 'Offline' }} &bull; Last seen: {{ u.last_seen or 'Never' }}
+                                </div>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            {% if u.unread_count > 0 %}
+                                <span class="badge badge-solid">{{ u.unread_count }} unread</span>
+                            {% endif %}
+                            <a class="btn btn-sm" href="{{ url_for('private_chat', peer_id=u.id) }}">Chat</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="subtitle">No other users registered yet. Open <code>{{ server_url }}</code> on a second device to register another user.</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-title">Your Groups ({{ groups|length }})</div>
+        {% if groups %}
+            <div style="display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1.25rem;">
+                {% for g in groups %}
+                    <div class="chat-list-item">
+                        <div>
+                            <div><strong>{{ g.name }}</strong></div>
+                            <div class="subtitle" style="font-size: 0.78rem;">{{ g.member_count }} member(s) &bull; Created by {{ g.creator_username }}</div>
+                        </div>
+                        <a class="btn btn-sm" href="{{ url_for('group_chat', group_id=g.id) }}">Open</a>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="subtitle" style="margin-bottom: 1.25rem;">You are not in any group yet. Create one below.</p>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('create_group_route') }}" style="border-top: 1px solid rgba(59,130,246,0.2); padding-top: 1rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="form-group">
+                <label class="form-label" for="quick-group-name">Quick Create Group</label>
+                <div class="compose-row">
+                    <input class="form-control" id="quick-group-name" name="name" type="text" required placeholder="Group name (e.g. CN Lab Team)">
+                    <button type="submit" class="btn">Create</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-title">Recent Shared Files Accessible to You</div>
+    {% if recent_files %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>File Name</th>
+                        <th>Size</th>
+                        <th>Sender</th>
+                        <th>Destination</th>
+                        <th>Timestamp</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for f in recent_files %}
+                        <tr>
+                            <td>{{ f.original_filename }}</td>
+                            <td>{{ format_file_size(f.file_size) }}</td>
+                            <td>{{ f.uploader_username }}</td>
+                            <td>
+                                {% if f.group_id %}
+                                    Group: {{ f.group_name }}
+                                {% else %}
+                                    Private: {{ f.receiver_username }}
+                                {% endif %}
+                            </td>
+                            <td>{{ f.created_at }}</td>
+                            <td><a class="btn btn-sm" href="{{ url_for('download_file', file_id=f.id) }}">Download</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="subtitle">No files shared yet. Share files directly inside any Private Chat or Group Chat.</p>
+    {% endif %}
+</div>
+{% endblock %}

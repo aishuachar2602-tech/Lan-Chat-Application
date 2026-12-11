@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Read-Only Database Admin | LAN-Chat{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Database Administration (Read-Only)</h1>
+        <p class="subtitle">Administrator-only inspection of <code>{{ db_file }}</code>. Password hashes are never displayed.</p>
+    </div>
+    <span class="badge badge-solid">Admin Read-Only View</span>
+</div>
+
+<div class="grid-4" style="margin-bottom: 1.5rem;">
+    <div class="card-tint">
+        <div class="stat-value">{{ db_snapshot.counts.users }}</div>
+        <div class="stat-label">Users</div>
+    </div>
+    <div class="card-tint">
+        <div class="stat-value">{{ db_snapshot.counts.messages }}</div>
+        <div class="stat-label">Messages</div>
+    </div>
+    <div class="card-tint">
+        <div class="stat-value">{{ db_snapshot.counts.groups }}</div>
+        <div class="stat-label">Groups ({{ db_snapshot.counts.group_members }} memberships)</div>
+    </div>
+    <div class="card-tint">
+        <div class="stat-value">{{ db_snapshot.counts.files }}</div>
+        <div class="stat-label">Shared Files</div>
+    </div>
+</div>
+
+<div class="tabs">
+    <button type="button" class="tab-btn active" data-db-tab="users">users</button>
+    <button type="button" class="tab-btn" data-db-tab="messages">messages</button>
+    <button type="button" class="tab-btn" data-db-tab="groups">groups</button>
+    <button type="button" class="tab-btn" data-db-tab="group_members">group_members</button>
+    <button type="button" class="tab-btn" data-db-tab="files">files</button>
+</div>
+
+<div class="card" data-db-panel="users">
+    <div class="card-title">Table: users (Sanitized)</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>id</th><th>username</th><th>is_admin</th><th>is_online</th><th>last_seen</th><th>created_at</th></tr>
+            </thead>
+            <tbody>
+                {% for row in db_snapshot.users %}
+                    <tr>
+                        <td>{{ row.id }}</td>
+                        <td>{{ row.username }}</td>
+                        <td>{{ row.is_admin }}</td>
+                        <td>{{ row.is_online }}</td>
+                        <td>{{ row.last_seen }}</td>
+                        <td>{{ row.created_at }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card hidden" data-db-panel="messages">
+    <div class="card-title">Table: messages (Latest 200)</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>id</th><th>sender</th><th>receiver</th><th>group_name</th><th>content</th><th>file_id</th><th>is_read</th><th>created_at</th></tr>
+            </thead>
+            <tbody>
+                {% for row in db_snapshot.messages %}
+                    <tr>
+                        <td>{{ row.id }}</td>
+                        <td>{{ row.sender }}</td>
+                        <td>{{ row.receiver or '-' }}</td>
+                        <td>{{ row.group_name or '-' }}</td>
+                        <td>{{ row.content }}</td>
+                        <td>{{ row.file_id or '-' }}</td>
+                        <td>{{ row.is_read }}</td>
+                        <td>{{ row.created_at }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card hidden" data-db-panel="groups">
+    <div class="card-title">Table: groups</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>id</th><th>name</th><th>created_by</th><th>created_at</th></tr>
+            </thead>
+            <tbody>
+                {% for row in db_snapshot.groups %}
+                    <tr>
+                        <td>{{ row.id }}</td>
+                        <td>{{ row.name }}</td>
+                        <td>{{ row.created_by }}</td>
+                        <td>{{ row.created_at }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card hidden" data-db-panel="group_members">
+    <div class="card-title">Table: group_members</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>id</th><th>group_name</th><th>username</th><th>added_at</th></tr>
+            </thead>
+            <tbody>
+                {% for row in db_snapshot.group_members %}
+                    <tr>
+                        <td>{{ row.id }}</td>
+                        <td>{{ row.group_name }}</td>
+                        <td>{{ row.username }}</td>
+                        <td>{{ row.added_at }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card hidden" data-db-panel="files">
+    <div class="card-title">Table: files (Latest 200)</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>id</th><th>original_filename</th><th>file_size</th><th>mime_type</th><th>uploader</th><th>receiver_id</th><th>group_id</th><th>created_at</th></tr>
+            </thead>
+            <tbody>
+                {% for row in db_snapshot.files %}
+                    <tr>
+                        <td>{{ row.id }}</td>
+                        <td>{{ row.original_filename }}</td>
+                        <td>{{ format_file_size(row.file_size) }}</td>
+                        <td>{{ row.mime_type }}</td>
+                        <td>{{ row.uploader }}</td>
+                        <td>{{ row.receiver_id or '-' }}</td>
+                        <td>{{ row.group_id or '-' }}</td>
+                        <td>{{ row.created_at }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card-tint" style="margin-top: 1.5rem;">
+    <div class="card-title">How to Open the Database in DB Browser for SQLite</div>
+    <ol style="padding-left: 1.25rem; color: #9CA3AF; display: flex; flex-direction: column; gap: 0.35rem;">
+        <li>Open <strong>DB Browser for SQLite</strong> on your Windows computer.</li>
+        <li>Click <strong>Open Database</strong> and select <code>instance/chat.db</code> inside the <code>cn project</code> folder.</li>
+        <li>Use the <strong>Database Structure</strong> tab to inspect tables (<code>users</code>, <code>messages</code>, <code>groups</code>, <code>group_members</code>, <code>files</code>).</li>
+        <li>Use the <strong>Browse Data</strong> tab to inspect stored messages and file records after server restarts.</li>
+    </ol>
+</div>
+{% endblock %}
